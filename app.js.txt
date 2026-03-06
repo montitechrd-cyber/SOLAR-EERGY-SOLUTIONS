@@ -1,0 +1,87 @@
+async function procesarFactura() {
+  const archivo = document.getElementById("factura").files[0];
+  if (!archivo) {
+    alert("Sube una factura primero");
+    return;
+  }
+
+  document.getElementById("resultado").textContent = "Procesando factura...";
+
+  const textoOCR = await ocrFactura(archivo);
+  const consumo = await extraerConsumoIA(textoOCR);
+  const resultado = calcularSistema(consumo);
+
+  mostrarResultado(resultado);
+}
+
+async function ocrFactura(archivo) {
+  const base64 = await convertirBase64(archivo);
+
+  const response = await fetch("https://vision.googleapis.com/v1/images:annotate?key=TU_API_KEY_GOOGLE", {
+    method: "POST",
+    body: JSON.stringify({
+      requests: [{
+        image: { content: base64 },
+        features: [{ type: "TEXT_DETECTION" }]
+      }]
+    })
+  });
+
+  const data = await response.json();
+  return data.responses[0].fullTextAnnotation.text;
+}
+
+function convertirBase64(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(",")[1]);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function extraerConsumoIA(texto) {
+  const prompt = `Extrae SOLO el consumo mensual en kWh de esta factura:\n${texto}\nDevuelve solo un número.`;
+
+  const response = await fetch("https://generativelanguage.googleapis.com/v1/models/gemini-pro:generateContent?key=TU_API_KEY_GEMINI", {
+    method: "POST",
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }]
+    })
+  });
+
+  const data = await response.json();
+  return parseFloat(data.candidates[0].content.parts[0].text);
+}
+
+function calcularSistema(kwhMensual) {
+  const hsp = 5.5; // horas sol pico promedio
+  const produccionDiaria = kwhMensual / 30;
+  const potenciaSistema = produccionDiaria / hsp;
+
+  const panelW = 550;
+  const paneles = Math.ceil((potenciaSistema * 1000) / panelW);
+
+  const inversor = Math.ceil(potenciaSistema * 1.25);
+
+  return {
+    consumoMensual: kwhMensual,
+    potenciaSistema: potenciaSistema.toFixed(2),
+    paneles: paneles,
+    inversor: inversor,
+    area: (paneles * 2.2).toFixed(1),
+    ahorro: "75% - 90%"
+  };
+}
+
+function mostrarResultado(r) {
+  document.getElementById("resultado").textContent = `
+CONSUMO: ${r.consumoMensual} kWh/mes
+
+SISTEMA RECOMENDADO:
+• Potencia: ${r.potenciaSistema} kW
+• Paneles: ${r.paneles}
+• Inversor: ${r.inversor} kW
+• Área requerida: ${r.area} m²
+• Ahorro estimado: ${r.ahorro}
+`;
+}

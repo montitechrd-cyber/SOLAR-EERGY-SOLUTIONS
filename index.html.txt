@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Calculadora Solar IA</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>☀️ Calculadora Solar Inteligente</h1>
+<p>Sube tu factura eléctrica y te diremos qué sistema solar necesitas.</p>
+
+<input type="file" id="factura" accept="image/*,.pdf">
+<br><br>
+<button onclick="procesarFactura()">Analizar factura</button>
+
+<h2>Resultado:</h2>
+<pre id="resultado">Esperando archivo...</pre>
+
+<script src="app.js"></script>
+</body>
+</html>
